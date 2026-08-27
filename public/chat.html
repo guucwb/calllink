@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Callink · Atendimento digital</title>
+<link rel="stylesheet" href="/calllink/assets/base.css">
+<style>
+  /* Tela do CLIENTE. Nada de operação, nada de SID, nada de diagnóstico. */
+  body { display: flex; align-items: center; justify-content: center; padding: 24px; }
+
+  .card {
+    width: min(560px, 100%);
+    height: min(760px, calc(100vh - 48px));
+    display: flex;
+    flex-direction: column;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  header { padding: 22px 26px 18px; border-bottom: 1px solid var(--line); }
+  header .wordmark { font-size: 15px; color: var(--text); }
+  header .sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+
+  .hello { padding: 20px 26px 4px; }
+  .hello h1 { margin: 0; font-size: 19px; font-weight: 600; letter-spacing: -0.01em; }
+  .hello p { margin: 5px 0 0; font-size: 13px; color: var(--muted); }
+
+  /* Faixa de contexto: é a prova visual da continuidade. */
+  .context {
+    margin: 16px 26px 6px;
+    padding: 12px 14px;
+    background: var(--accent-soft);
+    border: 1px solid rgba(76, 141, 255, 0.24);
+    border-radius: var(--radius);
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+  .context .label {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--accent); display: block; margin-bottom: 4px;
+  }
+  .context .row { color: var(--muted); }
+  .context .row b { color: var(--text); font-weight: 600; }
+
+  .thread { flex: 1; overflow-y: auto; padding: 18px 26px 8px; display: flex; flex-direction: column; gap: 12px; }
+
+  .msg { max-width: 84%; font-size: 14px; line-height: 1.5; }
+  .msg .who {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.09em;
+    text-transform: uppercase; color: var(--dim); margin-bottom: 4px;
+  }
+  .msg .bubble { padding: 11px 14px; border-radius: 12px; white-space: pre-wrap; word-break: break-word; }
+
+  .msg.assistant .bubble { background: var(--panel-2); border: 1px solid var(--line); border-top-left-radius: 4px; }
+  .msg.agent .bubble { background: rgba(63, 185, 80, 0.1); border: 1px solid rgba(63, 185, 80, 0.3); border-top-left-radius: 4px; }
+  .msg.agent .who { color: var(--ok); }
+  .msg.customer { align-self: flex-end; }
+  .msg.customer .who { text-align: right; }
+  .msg.customer .bubble { background: var(--accent); color: #06101f; border-top-right-radius: 4px; }
+
+  .system { align-self: center; font-size: 11.5px; color: var(--muted); text-align: center; padding: 4px 12px; }
+
+  .typing { display: flex; gap: 4px; padding: 12px 14px; }
+  .typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--dim); animation: blink 1.2s infinite; }
+  .typing i:nth-child(2) { animation-delay: 0.2s; }
+  .typing i:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink { 0%, 60%, 100% { opacity: 0.25; } 30% { opacity: 1; } }
+
+  .composer { display: flex; gap: 10px; padding: 16px 26px 22px; border-top: 1px solid var(--line); }
+  .composer input { flex: 1; }
+
+  .fatal { padding: 40px 26px; text-align: center; }
+  .fatal h2 { font-size: 17px; margin: 0 0 8px; }
+  .fatal p { color: var(--muted); font-size: 13.5px; margin: 0; line-height: 1.6; }
+</style>
+</head>
+<body>
+  <main class="card" id="card">
+    <header>
+      <div class="wordmark">Callink</div>
+      <div class="sub">Atendimento digital</div>
+    </header>
+
+    <div id="loading" class="fatal">
+      <p>Carregando seu atendimento…</p>
+    </div>
+
+    <div id="error" class="fatal" hidden>
+      <h2>Não conseguimos abrir este atendimento</h2>
+      <p id="errorText"></p>
+    </div>
+
+    <div id="app" hidden style="display:flex;flex-direction:column;flex:1;min-height:0">
+      <div class="hello">
+        <h1 id="hello">Olá.</h1>
+        <p>Vamos continuar seu atendimento.</p>
+      </div>
+
+      <div class="context" id="context" hidden>
+        <span class="label">Contexto do atendimento</span>
+        <div class="row" id="contextJourney"></div>
+        <div class="row" id="contextReason"></div>
+      </div>
+
+      <div class="thread" id="thread"></div>
+
+      <form class="composer" id="composer" autocomplete="off">
+        <input type="text" id="input" placeholder="Escreva sua mensagem…" maxlength="500">
+        <button class="primary" type="submit" id="send">Enviar</button>
+      </form>
+    </div>
+  </main>
+
+<script>
+/* Cliente do Web Chat.
+ *
+ * O browser não fala com a Twilio: só com este backend. A Conversation é real
+ * e vive no servidor — aqui só existem fetch + SSE. Nenhuma credencial, nenhum
+ * token da Twilio e nenhum dado pessoal em URL além do token opaco do convite.
+ */
+const $ = (id) => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+const token = params.get('t');
+
+let sessionId = null;
+let handedOff = false;
+let stream = null;
+
+function fail(text) {
+  $('loading').hidden = true;
+  $('app').hidden = true;
+  $('error').hidden = false;
+  $('errorText').textContent = text;
+}
+
+function bubble(kind, who, body) {
+  const el = document.createElement('div');
+  el.className = `msg ${kind}`;
+  el.innerHTML = `<div class="who"></div><div class="bubble"></div>`;
+  el.querySelector('.who').textContent = who;
+  el.querySelector('.bubble').textContent = body;
+  $('thread').appendChild(el);
+  $('thread').scrollTop = $('thread').scrollHeight;
+  return el;
+}
+
+function system(text) {
+  const el = document.createElement('div');
+  el.className = 'system';
+  el.textContent = text;
+  $('thread').appendChild(el);
+  $('thread').scrollTop = $('thread').scrollHeight;
+}
+
+const WHO = { assistant: 'Assistente', agent: 'Especialista', customer: 'Você' };
+
+function render(m) {
+  bubble(m.author, WHO[m.author] || 'Assistente', m.body);
+}
+
+let typingEl = null;
+function typing(on) {
+  if (on && !typingEl) {
+    typingEl = document.createElement('div');
+    typingEl.className = 'msg assistant';
+    typingEl.innerHTML = '<div class="bubble typing"><i></i><i></i><i></i></div>';
+    $('thread').appendChild(typingEl);
+    $('thread').scrollTop = $('thread').scrollHeight;
+  } else if (!on && typingEl) {
+    typingEl.remove();
+    typingEl = null;
+  }
+}
+
+async function start() {
+  if (!token) return fail('Este link não é válido. Volte ao WhatsApp e toque no link do atendimento.');
+
+  let data;
+  try {
+    const res = await fetch('/api/calllink/web/session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token }),
+    });
+    data = await res.json();
+    if (!res.ok) {
+      return fail(
+        data.message === 'token expirado'
+          ? 'Este link expirou. Envie uma nova mensagem no WhatsApp para receber outro.'
+          : 'Não foi possível validar este link de atendimento.'
+      );
+    }
+  } catch {
+    return fail('Não conseguimos falar com o atendimento agora. Tente novamente em instantes.');
+  }
+
+  sessionId = data.sessionId;
+  handedOff = data.handedOff;
+
+  $('loading').hidden = true;
+  $('app').hidden = false;
+
+  $('hello').textContent = data.customerName ? `Olá, ${data.customerName}.` : 'Olá.';
+
+  /* A faixa de contexto é a prova de que a jornada veio junto. */
+  if (data.journey) {
+    $('context').hidden = false;
+    $('contextJourney').innerHTML = `Jornada: <b>${data.journey}</b>`;
+    if (data.intentLabel) $('contextReason').innerHTML = `Motivo: <b>${data.intentLabel}</b>`;
+  }
+
+  (data.messages || []).forEach(render);
+  if (handedOff) system('Um especialista está com o seu atendimento.');
+
+  connect();
+}
+
+function connect() {
+  stream = new EventSource(`/api/calllink/web/stream/${sessionId}`);
+  stream.onmessage = (e) => {
+    let msg;
+    try { msg = JSON.parse(e.data); } catch { return; }
+
+    if (msg.type === 'message') {
+      typing(false);
+      render(msg);
+      if (msg.author === 'agent' && !handedOff) handedOff = true;
+    }
+    if (msg.type === 'handoff' && msg.status === 'queued') {
+      handedOff = true;
+      system('Chamando um especialista…');
+    }
+  };
+  stream.onerror = () => { /* o EventSource reconecta sozinho */ };
+}
+
+$('composer').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const text = $('input').value.trim();
+  if (!text || !sessionId) return;
+
+  $('input').value = '';
+  render({ author: 'customer', body: text });
+  if (!handedOff) typing(true);
+  $('send').disabled = true;
+
+  try {
+    const res = await fetch('/api/calllink/web/message', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sessionId, text }),
+    });
+    const result = await res.json();
+    if (result.action === 'handed_off') handedOff = true;
+    if (result.action === 'forwarded_to_agent') typing(false);
+  } catch {
+    typing(false);
+    system('Sua mensagem não foi enviada. Tente novamente.');
+  } finally {
+    $('send').disabled = false;
+    $('input').focus();
+  }
+});
+
+start();
+</script>
+</body>
+</html>

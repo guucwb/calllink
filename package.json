@@ -1,0 +1,31 @@
+{
+  "name": "calllink-channel-orchestration-demo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Demo Callink — orquestração de canais com continuidade de contexto: WhatsApp → Web Chat ou WhatsApp Business Calling → Flex",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node --env-file=.env server/index.js",
+    "start": "node --env-file=.env server/index.js",
+    "calllink:inventory": "node --env-file=.env scripts/calllink-inventory.mjs",
+    "calllink:provision": "node --env-file=.env scripts/calllink-provision.mjs",
+    "calllink:preflight": "node --env-file=.env scripts/calllink-preflight.mjs",
+    "calllink:status": "node --env-file=.env scripts/calllink-status.mjs",
+    "calllink:reset": "node --env-file=.env scripts/calllink-reset.mjs",
+    "calllink:restore": "node --env-file=.env scripts/calllink-restore.mjs",
+    "calllink:plugin-deploy": "node --env-file=.env scripts/calllink-plugin-deploy.mjs",
+    "calllink:plugin-rollback": "node --env-file=.env scripts/calllink-plugin-rollback.mjs",
+    "plugin:build": "npm --prefix plugin-calllink-context run build",
+    "calllink:smoke": "node --env-file=.env scripts/calllink-smoke.mjs",
+    "calllink:e2e": "node --env-file=.env scripts/calllink-e2e.mjs",
+    "test": "node --env-file=.env --test tests/"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "twilio": "^5.4.0",
+    "ws": "^8.21.1"
+  }
+}

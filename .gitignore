@@ -1,0 +1,27 @@
+node_modules/
+.env
+.env.*
+!.env.example
+.calllink-state/
+*.log
+.DS_Store
+
+# Build do plugin do Flex
+plugin-calllink-context/build/
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Estado da SUA conta Twilio — gerado, específico do ambiente, fora do repo.
+#
+# Estes arquivos carregam Account SID, SIDs de recursos, WABA ID, números e
+# URLs reais. Não são credenciais, mas identificam a conta e não têm por que
+# ser públicos. Cada máquina gera os seus:
+#
+#   CALLLINK_RESOURCES.json         → escrito por provision / plugin-deploy
+#   docs/calllink-original-state.json → escrito por `npm run calllink:inventory`
+#   docs/live-validation.json       → escrito por `npm run calllink:e2e -- --live`
+#
+# A ESTRUTURA de cada um está versionada no `.example` ao lado.
+# ─────────────────────────────────────────────────────────────────────────────
+CALLLINK_RESOURCES.json
+docs/calllink-original-state.json
+docs/live-validation.json

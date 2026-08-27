@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Callink · Demo Control Center</title>
+<link rel="stylesheet" href="/calllink/assets/base.css">
+<style>
+  body { display: block; padding: 28px 32px 48px; }
+  .shell { max-width: 1180px; margin: 0 auto; }
+
+  header.top { display: flex; align-items: baseline; gap: 14px; margin-bottom: 26px; }
+  header.top .wordmark { font-size: 17px; }
+  header.top .sep { color: var(--dim); }
+  header.top h1 { font-size: 15px; font-weight: 500; color: var(--muted); margin: 0; }
+  header.top .right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+
+  .grid { display: grid; grid-template-columns: 320px 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  .panel > h2 {
+    margin: 0; padding: 13px 16px; font-size: 10.5px; font-weight: 700;
+    letter-spacing: 0.11em; text-transform: uppercase; color: var(--muted);
+    border-bottom: 1px solid var(--line);
+  }
+  .panel .body { padding: 14px 16px; }
+  .stack { display: flex; flex-direction: column; gap: 20px; }
+
+  /* Environment */
+  .check { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: 13px; }
+  .check .name { flex: 1; color: var(--muted); }
+  .check .ev { font-size: 11px; color: var(--dim); font-family: var(--mono); }
+
+  /* Cenário */
+  .scenario { display: flex; flex-direction: column; gap: 8px; }
+  .scenario label {
+    display: flex; align-items: center; gap: 10px; padding: 11px 13px;
+    border: 1px solid var(--line); border-radius: var(--radius);
+    font-size: 13px; cursor: pointer; transition: border-color 0.15s, background 0.15s;
+  }
+  .scenario label:hover { border-color: var(--dim); }
+  .scenario label.active { border-color: var(--accent); background: var(--accent-soft); }
+  .scenario input { accent-color: var(--accent); }
+
+  .actions { display: flex; gap: 8px; margin-top: 14px; }
+  .actions button { flex: 1; }
+
+  .kv { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; font-size: 12.5px; }
+  .kv .k { color: var(--muted); }
+  .kv .v { font-family: var(--mono); font-size: 11.5px; text-align: right; word-break: break-all; }
+
+  /* Jornadas */
+  .journey { border-bottom: 1px solid var(--line); padding: 13px 16px; }
+  .journey:last-child { border-bottom: 0; }
+  .journey .head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .journey .name { font-size: 13.5px; font-weight: 600; }
+  .journey .path { font-size: 12px; color: var(--accent); font-weight: 500; }
+  .journey .meta { margin-top: 5px; font-size: 11.5px; color: var(--dim); font-family: var(--mono); }
+
+  /* Timeline */
+  .timeline { max-height: 460px; overflow-y: auto; }
+  .ev-row { display: flex; gap: 12px; padding: 7px 16px; font-size: 12.5px; border-bottom: 1px solid rgba(38,46,56,0.5); }
+  .ev-row:last-child { border-bottom: 0; }
+  .ev-row .t { font-family: var(--mono); font-size: 11.5px; color: var(--dim); flex-shrink: 0; }
+  .ev-row .l { flex: 1; }
+  .ev-row .d { color: var(--muted); font-size: 11.5px; }
+  .ev-row.err .l { color: var(--bad); }
+  .ev-row.blk .l { color: var(--warn); }
+
+  .empty { padding: 26px 16px; text-align: center; color: var(--dim); font-size: 13px; }
+
+  .verdict {
+    margin-top: 18px; padding: 13px 16px; border-radius: var(--radius);
+    font-size: 13px; font-weight: 600; text-align: center; border: 1px solid var(--line);
+  }
+  .verdict.ready { color: var(--ok); border-color: rgba(63,185,80,0.35); background: rgba(63,185,80,0.08); }
+  .verdict.blocked { color: var(--warn); border-color: rgba(210,153,34,0.35); background: rgba(210,153,34,0.08); }
+  .verdict small { display: block; font-weight: 400; color: var(--muted); margin-top: 4px; font-size: 11.5px; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="top">
+    <span class="wordmark">Callink</span>
+    <span class="sep">·</span>
+    <h1>Demo Control Center</h1>
+    <div class="right">
+      <span class="pill" id="clock">—</span>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div class="stack">
+      <section class="panel">
+        <h2>Environment</h2>
+        <div class="body" id="env"><div class="empty">Verificando…</div></div>
+      </section>
+
+      <section class="panel">
+        <h2>Current scenario</h2>
+        <div class="body">
+          <div class="scenario" id="scenario"></div>
+          <div class="actions">
+            <button id="reset">Reset demo</button>
+            <button id="refresh">Atualizar</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Demo</h2>
+        <div class="body" id="meta"></div>
+      </section>
+    </div>
+
+    <div class="stack">
+      <section class="panel">
+        <h2>Jornadas</h2>
+        <div id="journeys"><div class="empty">Nenhuma jornada ainda. Envie a primeira mensagem no WhatsApp.</div></div>
+      </section>
+
+      <section class="panel">
+        <h2>Event timeline</h2>
+        <div class="timeline" id="timeline"><div class="empty">Sem eventos.</div></div>
+      </section>
+    </div>
+  </div>
+
+  <div class="verdict" id="verdict">Verificando ambiente…</div>
+</div>
+
+<script>
+/* Control Center.
+ *
+ * Regra: esta tela PROJETA o que o backend comprovou. Nada aqui é pintado como
+ * READY por inferência do frontend — cada linha tem evidência vinda da API, e o
+ * que não pôde ser provado aparece como BLOCKED com a causa. */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[<>&]/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]));
+const hhmmss = (iso) => new Date(iso).toLocaleTimeString('pt-BR', { hour12: false });
+
+let scenarioKey = null;
+
+function checkRow(name, status, evidence) {
+  const cls = status === 'ok' ? 'ok' : status === 'warn' ? 'warn' : 'bad';
+  const text = status === 'ok' ? 'READY' : status === 'warn' ? 'CHECK' : 'BLOCKED';
+  return `<div class="check">
+    <span class="name">${esc(name)}</span>
+    ${evidence ? `<span class="ev">${esc(evidence)}</span>` : ''}
+    <span class="pill ${cls}"><span class="dot"></span>${text}</span>
+  </div>`;
+}
+
+async function loadEnvironment() {
+  const [cfg, ready] = await Promise.all([
+    fetch('/api/calllink/config').then((r) => r.json()),
+    fetch('/api/calllink/readiness').then((r) => r.json()),
+  ]);
+
+  const wa = ready.whatsapp || {};
+  const flex = ready.flex || {};
+  /* CTA de voz = action VOICE_CALL (o cliente liga). Nunca confundir com o
+     pedido de permissão, que é VOICE_CALL_REQUEST. */
+  const cta = ready.voiceCta || {};
+  const rows = [];
+
+  rows.push(checkRow('Twilio', cfg.accountSid ? 'ok' : 'bad', cfg.accountSid?.slice(0, 10) + '…'));
+  rows.push(checkRow('WhatsApp sender', wa.sender?.online ? 'ok' : 'bad', wa.sender?.status || '—'));
+  rows.push(checkRow('WhatsApp inbound', wa.address?.pointsHere ? 'ok' : 'bad',
+    wa.address ? (wa.address.pointsHere ? 'esta demo' : 'outro destino') : 'sem address'));
+  rows.push(checkRow('Conversations', wa.address?.service ? 'ok' : 'bad', wa.address?.service?.slice(0, 10) + '…'));
+
+  /* Voice routing: só é READY com o TwiML App da Callink no sender. */
+  const wbcOk = ready.senderVoiceAppConfigured &&
+    (!ready.expectedTwimlApp || wa.sender?.voiceApplicationSid === ready.expectedTwimlApp);
+  rows.push(checkRow('WBC voice routing', wbcOk ? 'ok' : 'bad',
+    wa.sender?.voiceApplicationSid ? wa.sender.voiceApplicationSid.slice(0, 10) + '…' : 'sem voice app'));
+
+  if (ready.wbcMode === 'cta') {
+    rows.push(checkRow('Voice Call CTA', cta.verdict?.ok ? 'ok' : 'bad',
+      cta.hasVoiceCall ? `VOICE_CALL · "${cta.voiceCallTitle || '—'}"` : (cta.verdict?.reason || 'não configurado')));
+  } else if (ready.wbcMode === 'permission') {
+    rows.push(checkRow('Call Permission Request', 'warn', 'VOICE_CALL_REQUEST — caminho secundário'));
+  } else {
+    rows.push(checkRow('Calling icon (teste)', 'warn', 'não satisfaz o aceite do cenário 2'));
+  }
+
+  rows.push(checkRow('ConversationRelay', ready.wsUrl?.startsWith('wss://') ? 'ok' : 'bad',
+    ready.wsUrl ? new URL(ready.wsUrl).pathname : '—'));
+  rows.push(checkRow('Flex', flex.verified ? 'ok' : 'bad', flex.verified ? `${flex.workers} workers` : 'não verificado'));
+  rows.push(checkRow('Agent', flex.agentsAvailable > 0 ? 'ok' : 'warn',
+    flex.agentsAvailable > 0 ? flex.agentNames.join(', ') : 'nenhum available'));
+  rows.push(checkRow('Public URL', ready.publicBaseUrl ? 'ok' : 'bad',
+    ready.publicBaseUrl?.replace(/^https?:\/\//, '') || '—'));
+
+  $('env').innerHTML = rows.join('');
+
+  $('meta').innerHTML = `
+    <div class="kv"><span class="k">Demo customer</span><span class="v">${esc(cfg.demoCustomerName || '—')}</span></div>
+    <div class="kv"><span class="k">WhatsApp</span><span class="v">${esc(cfg.whatsappFrom || '—')}</span></div>
+    <div class="kv"><span class="k">Modelo</span><span class="v">${esc(cfg.aiModel)}</span></div>
+    <div class="kv"><span class="k">TTS</span><span class="v">${esc(cfg.ttsProvider)} · ${esc(cfg.language)}</span></div>
+    <div class="kv"><span class="k">WBC mode</span><span class="v">${esc(cfg.wbcMode)}</span></div>`;
+
+  /* Veredito: só o que o cenário ATIVO precisa. */
+  const blockers = [];
+  if (!wa.sender?.online) blockers.push('sender WhatsApp offline');
+  if (!wa.address?.pointsHere) blockers.push('inbound não aponta para esta demo');
+  if (!flex.verified) blockers.push('Flex não verificado');
+  if (!flex.agentsAvailable) blockers.push('nenhum agente Available');
+  if (scenarioKey === 'VOICE') {
+    if (!ready.wsUrl?.startsWith('wss://')) blockers.push('WebSocket sem wss://');
+    if (!wbcOk) blockers.push('voice routing do sender não aponta para a Callink');
+    if (ready.wbcMode === 'cta' && !cta.verdict?.ok) blockers.push(`CTA de voz: ${cta.verdict?.reason || 'indisponível'}`);
+    if (ready.wbcMode !== 'cta') blockers.push(`modo ${ready.wbcMode} não satisfaz o cenário 2`);
+  }
+
+  /* Esta tela só afirma o que consegue verificar sem telefone real. Quem diz
+     READY FOR DEMO é o preflight, e só depois do e2e live daquele cenário. */
+  $('verdict').className = 'verdict ' + (blockers.length ? 'blocked' : 'ready');
+  $('verdict').innerHTML = blockers.length
+    ? `BLOCKED<small>${esc(blockers.join(' · '))}</small>`
+    : `STRUCTURAL READY · LIVE UNVERIFIED<small>cenário ${esc(scenarioKey || '—')} · ` +
+      `rode npm run calllink:e2e -- --live para comprovar a jornada real</small>`;
+}
+
+async function loadScenario() {
+  const { active, available } = await fetch('/api/calllink/scenario').then((r) => r.json());
+  scenarioKey = active.key;
+  $('scenario').innerHTML = available
+    .map(
+      (s) => `<label class="${s.key === active.key ? 'active' : ''}">
+        <input type="radio" name="sc" value="${s.key}" ${s.key === active.key ? 'checked' : ''}>
+        <span>${esc(s.label)}</span>
+      </label>`
+    )
+    .join('');
+
+  $('scenario').querySelectorAll('input').forEach((el) =>
+    el.addEventListener('change', async () => {
+      await fetch('/api/calllink/scenario', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scenario: el.value }),
+      });
+      await loadScenario();
+      await loadEnvironment();
+    })
+  );
+}
+
+async function loadJourneys() {
+  const { journeys } = await fetch('/api/calllink/journeys').then((r) => r.json());
+  const { sessions } = await fetch('/api/calllink/sessions').then((r) => r.json());
+  const byId = Object.fromEntries(sessions.map((s) => [s.sessionId, s]));
+
+  if (!journeys.length) {
+    $('journeys').innerHTML = '<div class="empty">Nenhuma jornada ainda. Envie a primeira mensagem no WhatsApp.</div>';
+    return;
+  }
+
+  $('journeys').innerHTML = journeys
+    .map((j) => {
+      const s = byId[j.sessionId] || {};
+      const badges = [];
+      if (j.contextPreserved) badges.push('<span class="pill ok"><span class="dot"></span>contexto preservado</span>');
+      if (j.greetingCount > 1) badges.push(`<span class="pill bad">${j.greetingCount} saudações</span>`);
+      if (j.agentAccepted) badges.push('<span class="pill ok">agente atendeu</span>');
+      else if (j.taskSid) badges.push('<span class="pill warn">na fila</span>');
+      if (j.botSuppressions) badges.push(`<span class="pill">bot silenciado ×${j.botSuppressions}</span>`);
+      (j.blocked || []).forEach((b) => badges.push(`<span class="pill bad">${esc(b)}</span>`));
+
+      return `<div class="journey">
+        <div class="head">
+          <span class="name">${esc(s.customerName || 'Cliente')}</span>
+          <span class="path">${esc(s.journey || '—')}</span>
+          ${badges.join(' ')}
+        </div>
+        <div class="meta">${esc(s.customerPhone || '')} · ${esc(j.intent || 'sem intenção')} · ${esc(j.stage)}${
+          j.taskSid ? ` · ${esc(j.taskSid)}` : ''
+        }</div>
+      </div>`;
+    })
+    .join('');
+}
+
+async function loadTimeline() {
+  const { events } = await fetch('/api/calllink/events?limit=60').then((r) => r.json());
+  if (!events.length) {
+    $('timeline').innerHTML = '<div class="empty">Sem eventos.</div>';
+    return;
+  }
+  $('timeline').innerHTML = events
+    .map((e) => {
+      const cls = e.type === 'ERROR' ? 'err' : e.type === 'BLOCKED' ? 'blk' : '';
+      return `<div class="ev-row ${cls}">
+        <span class="t">${hhmmss(e.timestamp)}</span>
+        <span class="l">${esc(e.label)}</span>
+        <span class="d">${esc(e.metadata?.detail || '')}</span>
+      </div>`;
+    })
+    .join('');
+  $('timeline').scrollTop = $('timeline').scrollHeight;
+}
+
+$('reset').addEventListener('click', async () => {
+  $('reset').disabled = true;
+  $('reset').textContent = 'Resetando…';
+  try {
+    await fetch('/internal/calllink/reset', { method: 'POST' });
+    await refreshAll();
+  } finally {
+    $('reset').disabled = false;
+    $('reset').textContent = 'Reset demo';
+  }
+});
+
+$('refresh').addEventListener('click', refreshAll);
+
+async function refreshAll() {
+  await loadScenario();
+  await Promise.all([loadEnvironment(), loadJourneys(), loadTimeline()]);
+  $('clock').textContent = new Date().toLocaleTimeString('pt-BR', { hour12: false });
+}
+
+refreshAll();
+/* A timeline atualiza sozinha; o ambiente só quando pedido, para não martelar
+ * a API da Twilio durante a apresentação. */
+setInterval(() => { loadJourneys(); loadTimeline(); }, 3000);
+</script>
+</body>
+</html>

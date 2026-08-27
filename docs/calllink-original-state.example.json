@@ -1,0 +1,55 @@
+{
+  "_README": [
+    "ESTRUTURA de docs/calllink-original-state.json — o arquivo real é gerado por",
+    "`npm run calllink:inventory` e fica fora do repo (.gitignore), porque descreve",
+    "a sua conta Twilio. Todos os valores abaixo são fictícios.",
+    "",
+    "É o snapshot do estado ANTES da demo: o que existia, para onde apontava, e o",
+    "que precisa voltar ao lugar. `npm run calllink:restore -- --yes` lê daqui.",
+    "O provision se RECUSA a rodar se este arquivo não existir — de propósito:",
+    "sem snapshot não há como desfazer.",
+    "",
+    "Nenhum segredo é gravado aqui. Auth Token e chaves ficam só no .env."
+  ],
+
+  "capturedAt": "2026-01-01T00:00:00.000Z",
+  "note": "Estado ANTES da demo Callink. Restaurar com: npm run calllink:restore -- --yes.",
+  "accountSid": "ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+
+  "sender": {
+    "_": "O sender WhatsApp da demo, como estava antes. `voiceApplicationSid` é o campo que o provision repontará — e o único que o restore devolve.",
+    "sid": "XExxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "senderId": "whatsapp:+550000000000",
+    "status": "ONLINE",
+    "wabaId": "000000000000000",
+    "voiceApplicationSid": "APxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "webhookCallbackUrl": "",
+    "webhookCallbackMethod": "",
+    "statusCallbackUrl": "",
+    "voiceApplicationFriendlyName": "App de voz que já estava apontado (não é alterado)",
+    "voiceApplicationVoiceUrl": "https://exemplo.invalido/voice/inbound"
+  },
+
+  "addressConfiguration": {
+    "_": "existedBefore=false significa que a Callink criou o Address e o restore vai removê-lo. Se já existia, o restore o deixa como está.",
+    "existedBefore": false,
+    "address": "whatsapp:+550000000000"
+  },
+
+  "twimlApp": {
+    "_": "Mesma regra: criado pela Callink => removido no restore.",
+    "existedBefore": false,
+    "friendlyName": "Callink WBC Voice (Demo)"
+  },
+
+  "untouched": {
+    "_": "Recursos que a demo NÃO toca, gravados como prova de não-regressão. O preflight relê estes valores e falha se algum tiver mudado. Numa conta dedicada este bloco costuma vir quase vazio.",
+    "phoneNumbers": [
+      {
+        "sid": "PNxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+        "phoneNumber": "+550000000000",
+        "voiceUrl": "https://exemplo.invalido/voice/outra-demo/inbound"
+      }
+    ]
+  }
+}

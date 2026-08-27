@@ -1,0 +1,81 @@
+{
+  "_README": [
+    "ESTRUTURA de CALLLINK_RESOURCES.json — o arquivo real é gerado pelos scripts",
+    "e fica fora do repo (.gitignore), porque lista recursos da sua conta Twilio.",
+    "Todos os SIDs abaixo são fictícios.",
+    "",
+    "É o razão contábil da demo: TUDO que ela criou ou alterou na conta. Nenhum",
+    "script toca em recurso que não esteja aqui. `calllink:restore` desfaz o que",
+    "está em `created` e `modified`; `calllink:reset` limpa só o transitório",
+    "(sessões, conversas, tasks) e preserva a fila e o workflow.",
+    "",
+    "Nenhum segredo é gravado aqui."
+  ],
+
+  "project": "calllink-channel-orchestration-demo",
+  "note": "Somente recursos criados ou modificados pela demo Callink.",
+  "accountSid": "ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+
+  "created": {
+    "_": "Recursos que não existiam antes. O restore remove os permanentes; a fila e o workflow ficam, por serem dedicados e baratos de manter.",
+
+    "taskQueues": [
+      { "sid": "WQxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "friendlyName": "Callink · Atendimento (Demo)", "createdAt": "2026-01-01T00:00:00.000Z" }
+    ],
+    "workflows": [
+      { "sid": "WWxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "friendlyName": "Callink Demo - Atendimento", "createdAt": "2026-01-01T00:00:00.000Z" }
+    ],
+
+    "addressConfigurations": [
+      { "sid": "IGxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "address": "whatsapp:+550000000000", "note": "Criado pela Callink — o restore remove.", "createdAt": "2026-01-01T00:00:00.000Z" }
+    ],
+    "twimlApps": [
+      { "sid": "APxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "friendlyName": "Callink WBC Voice (Demo)", "note": "Criado pela Callink — o restore remove.", "createdAt": "2026-01-01T00:00:00.000Z" }
+    ],
+    "contentTemplates": [
+      { "sid": "HXxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "friendlyName": "calllink_voice_cta_ligar_agora", "action": "VOICE_CALL", "createdAt": "2026-01-01T00:00:00.000Z" }
+    ],
+
+    "conversations": [
+      { "sid": "CHxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "source": "web-chat", "sessionId": "cls_0000000000000000", "createdAt": "2026-01-01T00:00:00.000Z" }
+    ],
+    "interactions": [
+      { "sid": "KDxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "conversationSid": "CHxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "createdAt": "2026-01-01T00:00:00.000Z" }
+    ],
+    "tasks": [
+      { "sid": "WTxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "interactionSid": "KDxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "createdAt": "2026-01-01T00:00:00.000Z" }
+    ],
+
+    "_plugin": "Abaixo, só se você rodar `npm run calllink:plugin-deploy`.",
+    "configurations": [
+      { "sid": "FJxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "name": "Callink Demo - plugin-calllink-context v1.0.1 - 0000000000000", "createdAt": "2026-01-01T00:00:00.000Z" }
+    ],
+    "releases": [
+      { "sid": "FKxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "configurationSid": "FJxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx", "replacedReleaseSid": "FKyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy", "createdAt": "2026-01-01T00:00:00.000Z" }
+    ]
+  },
+
+  "modified": [
+    {
+      "_": "O ÚNICO campo que a demo altera em recurso pré-existente: o ponteiro de voz do sender. `previousValue` é o que o restore devolve.",
+      "sid": "XExxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "type": "WhatsAppSender",
+      "field": "configuration.voice_application_sid",
+      "previousValue": "APyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+      "newValue": "APxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "restoreCommand": "npm run calllink:restore -- --yes",
+      "modifiedAt": "2026-01-01T00:00:00.000Z"
+    }
+  ],
+
+  "preExisting": {
+    "_": "Alvo do rollback do plugin: o release do Flex que estava ativo antes do primeiro deploy.",
+    "flexReleaseBeforeCalllink": {
+      "releaseSid": "FKyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+      "configurationSid": "FJyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+      "capturedAt": "2026-01-01T00:00:00.000Z"
+    }
+  },
+
+  "updatedAt": "2026-01-01T00:00:00.000Z"
+}
